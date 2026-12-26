@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0E">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Blackhawks Band">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="hawk-apple.png">
+<link rel="icon" href="hawk-192.png">
+<title>Sheridan Blackhawks Band – Pep Band Practice Player</title>
+<style>
+  :root { --bg:#0B0B0E; --panel:#15151A; --fg:#ffffff; --muted:#C9C9D1; --line:#ffffff; --red:#DC2626; --redlite:#FF6B6B; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  body.pickerOpen { overflow: hidden; }
+  .watermark { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: url("hawk-512.png") center 46% / auto min(78vh, 820px) no-repeat; opacity: 0.34; }
+  main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 92px; height: auto; border-radius: 0; flex: 0 0 auto; }
+  .school { margin: 4px 0 0; font-size: .85rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--redlite); }
+  h1 { font-size: 1.25rem; margin: 1px 0 0; line-height:1.15; }
+  .sub { color: var(--muted); margin: 4px 0 8px; font-size: .85rem; }
+  #fsBtn { flex: 0 0 auto; min-height: 46px; font-size: .95rem; margin-top: 4px; }
+  .fsTip { border: 2px dashed #fff; border-radius: 12px; padding: 8px 12px; margin: 0 0 14px; font-weight: 600; font-size: .92rem; background: var(--panel); }
+  section { border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-bottom: 8px; background: rgba(21,21,26,0.92); }
+  h2 { font-size: 0.95rem; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; padding-left: 10px; border-left: 6px solid var(--red); }
+  button { font: inherit; font-weight: 700; color: var(--fg); background: #1E1E25; border: 2px solid var(--line); border-radius: 12px; min-height: 46px; padding: 8px 12px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 4px solid #FFD400; outline-offset: 3px; }
+  button:active { transform: translateY(1px); }
+  /* Selected / on state: solid WHITE fill with BLACK text, plus a check mark. Never color alone. */
+  button[aria-pressed="true"], button.on { background: #ffffff; color: #0B0B0E; border-color: #ffffff; box-shadow: 0 0 0 3px var(--red); }
+  button[aria-pressed="true"]::before, button.on::before { content: "✓ "; }
+
+  .songPick { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; min-height: 64px; padding: 8px 14px; background: #ffffff; color: #0B0B0E; border: 3px solid #ffffff; box-shadow: 0 0 0 3px var(--red); }
+  .songPick .pickText { flex: 1 1 auto; min-width: 0; }
+  .songPick .pickLabel { display: block; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .songPick .pickTitle { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .songPick .pickTitle::before { content: "♪ "; }
+  .songPick .pickCue { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; border-left: 2px solid #0B0B0E; padding-left: 12px; }
+  .songPick .chev { width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 13px solid #0B0B0E; }
+  .songPick .cueText { font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+
+  /* Full-screen song picker overlay */
+  .picker { position: fixed; inset: 0; z-index: 50; background: #0B0B0E; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .picker[hidden] { display: none; }
+  .pickerInner { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .pickerHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .pickerHead h2 { margin: 0; font-size: 1.15rem; }
+  #closePicker { flex: 0 0 auto; min-height: 48px; background: #ffffff; color: #0B0B0E; }
+  .picker .songList { flex: 1 1 auto; max-height: none; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 4px 80px; gap: 10px; }
+  .picker .songBtn { min-height: 68px; font-size: 1.25rem; }
+
+  .nowCard { border: 3px solid #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; background: #ffffff; color: #0B0B0E; box-shadow: 0 0 0 3px var(--red); }
+  .nowLabel { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+  .nowTitle { font-size: 1.5rem; font-weight: 800; margin: 2px 0 0; line-height: 1.2; }
+  .nowTitle::before { content: "♪ "; }
+  label.searchLabel { display:block; font-weight: 700; margin: 0 0 4px; }
+  input[type=search] { width: 100%; font: inherit; font-size: 1.05rem; min-height: 50px; padding: 8px 12px; border: 2px solid #fff; border-radius: 12px; margin-bottom: 10px; background:#0B0B0E; color:#fff; }
+  input[type=search]::placeholder { color: #A1A1AA; }
+  .songList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: start; }
+  .songList li { margin: 0; }
+  .songBtn { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; font-size: 1.15rem; min-height: 58px; }
+  .songBtn .mark { flex: 0 0 34px; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; background: transparent; color: #0B0B0E; }
+  .songBtn .name { flex: 1 1 auto; }
+  .songBtn .tag { font-size: .8rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; border: 2px solid currentColor; border-radius: 8px; padding: 2px 6px; }
+  .songBtn[aria-pressed="true"] { background: #ffffff; color: #0B0B0E; border: 3px solid #ffffff; box-shadow: 0 0 0 3px var(--red); }
+  .songBtn[aria-pressed="true"]::before { content: none; }
+  .songBtn[aria-pressed="true"] .mark { background: #0B0B0E; color: #ffffff; border-color: #0B0B0E; }
+  .songBtn[aria-pressed="true"] .mark::before { content: "✓"; }
+  .songBtn[aria-pressed="false"] .tag { display: none; }
+  .noMatch { font-weight: 600; margin: 8px 0 0; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+  .transport { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+  .transport button { font-size: 1.05rem; min-height: 58px; }
+  #playBtn { font-size: 1.35rem; background: var(--red); border-color: #fff; color: #fff; }
+  .times { display:flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-weight: 600; margin-top: 6px; }
+  input[type=range] { width: 100%; height: 36px; accent-color: #ffffff; margin: 0; }
+
+  .countRow { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+  #countToggle { width: 100%; font-size: 1.05rem; }
+  #countToggle::before { content: none !important; }
+  .beats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .beat { border: 2px solid #fff; border-radius: 10px; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 800; background: #1E1E25; color: #fff; }
+  .beat.hit { background: #ffffff; color: #0B0B0E; border: 4px solid #ffffff; box-shadow: 0 0 0 3px var(--red); transform: scale(1.06); }
+  .beat.hit::after { content: none; }
+  .beat.accent { border-style: double; border-width: 4px; }
+  .beat.accent::before { content: "▸"; font-size: .7rem; margin-right: 1px; }
+  .countNote { margin: 6px 0 0; font-size: .85rem; color: var(--muted); font-weight: 600; }
+
+  .speedHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .speedHead h2 { margin-bottom: 0; }
+  .speedNow { font-size: 1.7rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 0 0 2px; }
+  .tempo { text-align:left; color: var(--muted); margin: 0 0 8px; font-weight: 600; font-size: .9rem; }
+  .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .presets button { font-size: 0.95rem; padding: 6px 2px; min-height: 44px; white-space: nowrap; }
+  .presets button { min-width: 0; }
+  @media (max-width: 360px) { .presets { grid-template-columns: repeat(3, 1fr); } }
+  .fine { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; margin-top: 12px; }
+  .fine button { font-size: 1.5rem; padding: 0; }
+  .fineEnds { display:flex; justify-content: space-between; font-size: .85rem; color: var(--muted); font-weight: 600; }
+  .status { font-weight: 600; margin: 8px 0 0; min-height: 1.2em; }
+  .note { font-size: .85rem; color: var(--muted); }
+  .credit { text-align: center; font-weight: 800; font-size: 1rem; margin: 10px 0 0; letter-spacing: .02em; }
+  .fineNote { display: none; }
+  @media (min-height: 900px) { .fineNote { display: block; } }
+  .credit::before, .credit::after { content: ""; display: inline-block; width: 28px; height: 3px; background: var(--red); vertical-align: middle; margin: 0 10px; }
+  a { color: #fff; }
+  @media (max-width: 380px) { .transport button { font-size: 1rem; padding: 6px; } h1 { font-size: 1.3rem; } .brand img { width: 78px; height: auto; } }
+  @media (max-height: 740px) {
+    .top { align-items: center; }
+    .brand img { width: 72px; height: auto; }
+    h1 { font-size: 1.1rem; }
+    .school { font-size: .75rem; }
+    section { padding: 6px 10px; margin-bottom: 6px; }
+    .songPick { min-height: 54px; }
+    .transport button { min-height: 48px; }
+    .beat { min-height: 40px; font-size: 1.4rem; }
+    button { min-height: 42px; }
+    .countRow { gap: 6px; margin-top: 6px; }
+    .status { margin-top: 2px; }
+    .credit { margin-top: 4px; }
+    body { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+    .songPick { min-height: 50px; }
+    .transport button { min-height: 44px; }
+    .times { font-size: .9rem; }
+    .status { font-size: .9rem; }
+    #resetSpeed { min-height: 40px; }
+    .speedNow { font-size: 1.4rem; }
+    .tempo { font-size: .82rem; margin-bottom: 4px; }
+    h2 { margin-bottom: 4px; }
+    input[type=range] { height: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="watermark" aria-hidden="true"></div>
+<main>
+  <div class="top">
+    <div class="brand">
+      <img src="hawk-192.png" alt="Sheridan Blackhawks logo" width="56" height="56">
+      <div>
+      <p class="school">Sheridan Blackhawks Band</p>
+      <h1>Pep Band Practice Player</h1>
+      </div>
+    </div>
+    <button id="fsBtn" aria-pressed="false" aria-label="Full screen">Full screen</button>
+  </div>
+    <p class="fsTip" id="fsTip" hidden><strong>Full screen on iPhone:</strong> tap the Share button in Safari, then <strong>Add to Home Screen</strong>. Open it from the new Home Screen icon and it runs full screen.</p>
+
+  <audio id="audio" preload="auto" playsinline></audio>
+
+  <section aria-labelledby="songsH" class="songSection">
+    <h2 id="songsH" class="srOnly" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Song</h2>
+    <button id="songPick" class="songPick" aria-haspopup="dialog" aria-expanded="false" aria-controls="picker">
+      <span class="pickText">
+        <span class="pickLabel">Song · tap to change</span>
+        <span class="pickTitle" id="nowTitle">–</span>
+      </span>
+      <span class="pickCue" aria-hidden="true"><span class="chev"></span><span class="cueText">Change song</span></span>
+    </button>
+  </section>
+
+  <section aria-labelledby="playH">
+    <h2 id="playH">Playback</h2>
+    <div class="transport">
+      <button id="backBtn" aria-label="Skip back 5 seconds">◀◀ −5s</button>
+      <button id="playBtn" aria-label="Play">▶ Play</button>
+      <button id="fwdBtn" aria-label="Skip forward 5 seconds">+5s ▶▶</button>
+    </div>
+    <label for="seek" class="srOnly" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Position</label>
+    <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Song position">
+    <div class="times"><span id="cur">0:00</span><span id="dur">–:––</span></div>
+    <p class="status" id="status" role="status">Loading audio…</p>
+
+    <div class="countRow">
+      <button id="countToggle" aria-pressed="true">Count-off: On</button>
+      <div class="beats" id="beats" aria-label="Count-off beats" aria-live="off">
+        <div class="beat accent" data-beat="1">1</div>
+        <div class="beat" data-beat="2">2</div>
+        <div class="beat" data-beat="3">3</div>
+        <div class="beat" data-beat="4">4</div>
+        <div class="beat accent" data-beat="5">5</div>
+        <div class="beat" data-beat="6">6</div>
+        <div class="beat" data-beat="7">7</div>
+        <div class="beat" data-beat="8">8</div>
+      </div>
+          </div>
+  </section>
+
+  <section aria-labelledby="speedH">
+    <div class="speedHead"><h2 id="speedH">Speed</h2><p class="speedNow" id="speedNow" aria-live="polite">1.00×</p></div>
+    <p class="tempo" id="tempoNow">Normal speed</p>
+    <div class="presets" id="presets" role="group" aria-label="Speed presets"></div>
+    <div class="fine">
+      <button id="slower" aria-label="Slower by 0.05">−</button>
+      <input type="range" id="speed" min="0.5" max="1.5" step="0.01" value="1" aria-label="Fine speed control">
+      <button id="faster" aria-label="Faster by 0.05">+</button>
+    </div>
+        <p style="margin:8px 0 0"><button id="resetSpeed" style="width:100%">↺ Reset to normal speed (1.00×)</button></p>
+    <p class="note fineNote">Pitch stays the same when you slow down or speed up. Your speed stays the same when you switch songs.</p>
+  </section>
+
+  <p class="credit">Built by Phin O'Neal</p>
+</main>
+
+<div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickerH" hidden>
+  <div class="pickerInner">
+    <div class="pickerHead">
+      <h2 id="pickerH">Choose a song</h2>
+      <button id="closePicker" aria-label="Close song list">Close</button>
+    </div>
+    <label class="searchLabel" for="search">Search songs</label>
+    <input type="search" id="search" placeholder="Type a song name…" autocomplete="off" enterkeyhint="search">
+    <ul class="songList" id="songList" aria-label="Songs"></ul>
+    <p class="noMatch" id="noMatch" hidden>No songs match that search.</p>
+  </div>
+</div>
+<script>
+(function () {
+  // Phin's pep band list, in his order. bpm = the recording tempo used for the count-off.
+  // leadInSec = exact second of the first audible note in the MP3 (measured from the decoded audio:
+  // Paint It Black 390 ms, Seven Nation Army 1165 ms, Sweet Caroline 309 ms).
+  // src = a local recording; songs without src stream from J.W. Pepper (BASE + id).
+  // School Song has its own recorded 8-click count-in (clicks at ~0.00, 0.49 ... 3.42 s);
+  // leadInSec points at the band's first note so the player's count-off lands there.
+  var SONGS = [
+    { title: "Wipe Out", id: "wipe-out", src: "./audio/wipe-out.mp3", bpm: 160, leadInSec: 0.004 },
+    { title: "School Song (Onward Sheridan)", id: "school-song", src: "./audio/school-song.mp3", bpm: 124, leadInSec: 3.855 },
+    { title: "Star-Spangled Banner", id: "2472516", bpm: 80, leadInSec: 0.245 },
+    { title: "Seven Nation Army", id: "10089273", bpm: 144, leadInSec: 1.165 },
+    { title: "Timber", id: "10445741", bpm: 140, leadInSec: 0.278 },
+    { title: "Paranoid", id: "2471850", bpm: 150, leadInSec: 0.268 },
+    { title: "All Star", id: "2473934", bpm: 109, leadInSec: 0.205 },
+    { title: "Hey Baby", id: "hey-baby", src: "./audio/hey-baby.mp3", bpm: 127, leadInSec: 0.703 },
+    { title: "Shout It Out", id: "2473946", bpm: 150, leadInSec: 0.190 },
+    { title: "Thriller", id: "10076161", bpm: 120, leadInSec: 0.220 },
+    { title: "Sweet Caroline", id: "10054906", bpm: 132, leadInSec: 0.309 },
+    { title: "Paint It Black", id: "10027164", bpm: 152, leadInSec: 0.390 },
+    { title: "Feel It Still", id: "10879510", bpm: 150, leadInSec: 0.028 }
+  ];
+  var BASE = "https://assets.jwpepper.com/audio/";
+  var RATE_KEY = "phin-pep-rate";
+  var SONG_KEY = "phin-pep-song";
+  var COUNT_KEY = "phin-pep-countoff";
+
+  var audio = document.getElementById('audio');
+  var $ = function (id) { return document.getElementById(id); };
+  var playBtn = $('playBtn'), seek = $('seek'), status = $('status');
+  var rate = 1, seeking = false;
+  var current = 0, playAfterLoad = false;
+  var countOn = true;
+
+  function pitchLock() {
+    try { audio.preservesPitch = true; } catch (e) {}
+    try { audio.webkitPreservesPitch = true; } catch (e) {}
+    try { audio.mozPreservesPitch = true; } catch (e) {}
+  }
+  pitchLock();
+
+  function fmt(t) {
+    if (!isFinite(t)) return '–:––';
+    t = Math.max(0, t);
+    var m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // ---- Count-off clicks (Web Audio) ----
+  // The song <audio> element is the ONLY audio element on the page. iPhone Safari will not
+  // play two <audio> elements at once, which made the song start late or not at all.
+  // Clicks are scheduled on the Web Audio clock. navigator.audioSession = 'playback' lets
+  // Web Audio sound even when the iPhone silent switch is on (iOS 17+).
+  var ctx = null, countActive = false, countTimers = [], countNodes = [], countToken = 0;
+  function setPlaybackSession() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+    } catch (e) {}
+  }
+  function getCtx() {
+    setPlaybackSession();
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { try { ctx = new AC(); } catch (e) { ctx = null; } }
+    }
+    if (ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+    return ctx;
+  }
+  // Must run synchronously inside the Play tap so iPhone unlocks Web Audio.
+  function unlockAudio() {
+    var c = getCtx();
+    if (!c) return null;
+    try {
+      var b = c.createBuffer(1, 1, 22050);
+      var src = c.createBufferSource();
+      src.buffer = b;
+      src.connect(c.destination);
+      src.start(0);
+    } catch (e) {}
+    if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+    return c;
+  }
+  function click(when, accent) {
+    var c = ctx;
+    if (!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'square';
+    o.frequency.value = accent ? 1760 : 1100;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.95 : 0.62, when + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + (accent ? 0.09 : 0.06));
+    o.connect(g); g.connect(c.destination);
+    o.start(when); o.stop(when + 0.12);
+    countNodes.push(o);
+  }
+  function showBeat(n) {
+    Array.prototype.forEach.call($('beats').children, function (b) {
+      b.classList.toggle('hit', parseInt(b.dataset.beat, 10) === n);
+    });
+  }
+  var prerolling = false;
+  function unmute() { try { audio.muted = false; } catch (e) {} prerolling = false; }
+  function cancelCount() {
+    countToken++;
+    countTimers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
+    countTimers = [];
+    countNodes.forEach(function (o) { try { o.stop(); } catch (e) {} });
+    countNodes = [];
+    if (prerolling) {
+      try { audio.pause(); } catch (e) {}
+      unmute();
+      try { audio.currentTime = 0; } catch (e) {}
+    }
+    if (countActive) { countActive = false; showBeat(0); renderPlay(); }
+  }
+  function atStart() {
+    var lead = SONGS[Math.max(0, current)].leadInSec;
+    return audio.ended || audio.currentTime < 0.3 || Math.abs(audio.currentTime - lead) < 0.25;
+  }
+  function startPlayback() {
+    unmute();
+    pitchLock(); audio.playbackRate = rate;
+    var p = audio.play();
+    if (p && p.catch) p.catch(function (e) { status.textContent = 'Could not start playback: ' + e.message; });
+  }
+  // Steady 8-count: clicks on beats 1..8 (1 and 5 accented). The song's first note (leadInSec)
+  // lands exactly where the 9th click would be.
+  // The song is started MUTED synchronously in the Play tap and kept rolling, aligned so it
+  // reaches leadInSec on that downbeat. Beat 9 only unmutes it (and corrects position if needed);
+  // it does not start playback from scratch.
+  function startCountOff() {
+    cancelCount();
+    var song = SONGS[current];
+    var beat = 60 / (song.bpm * rate);
+    var lead = song.leadInSec;
+    var c = unlockAudio();
+
+    // Start the song muted NOW, inside the tap, so iPhone allows it and it is already running.
+    prerolling = true;
+    try { audio.muted = true; } catch (e) {}
+    pitchLock(); audio.playbackRate = rate;
+    try { if (audio.ended || audio.currentTime > 0.02) audio.currentTime = 0; } catch (e) {}
+    var sp = audio.play();
+    if (sp && sp.catch) sp.catch(function () {});
+
+    if (!c) {
+      prerolling = false;
+      try { audio.currentTime = lead; } catch (e) {}
+      startPlayback();
+      return;
+    }
+
+    countActive = true;
+    var token = countToken;
+    renderPlay();
+    status.textContent = 'Count-off… ' + Math.round(song.bpm * rate) + ' BPM';
+
+    var t0 = c.currentTime + 0.12;
+    for (var i = 0; i < 8; i++) {
+      (function (i) {
+        click(t0 + i * beat, i === 0 || i === 4);
+        countTimers.push(setTimeout(function () { if (token === countToken) showBeat(i + 1); }, Math.max(0, (t0 + i * beat - c.currentTime) * 1000)));
+      })(i);
+    }
+    var downbeat = t0 + 8 * beat;
+    var leadWall = lead / rate;
+    var done = false;
+
+    function onDownbeat() {
+      if (done || token !== countToken) return;
+      done = true;
+      clearInterval(align);
+      var late = c.currentTime - downbeat;
+      // Already playing from the tap. Only nudge position, then unmute. Do not rely on a new play().
+      var expected = lead + Math.max(0, late) * rate;
+      if (Math.abs(audio.currentTime - expected) > 0.02) { try { audio.currentTime = expected; } catch (e) {} }
+      if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () {}); }
+      unmute();
+      countActive = false;
+      status.textContent = '';
+      renderPlay();
+      countTimers.push(setTimeout(function () { if (token === countToken) showBeat(0); }, Math.max(150, beat * 500)));
+    }
+
+    var align = setInterval(function () {
+      if (token !== countToken) { clearInterval(align); return; }
+      var now = c.currentTime;
+      var remain = downbeat - now;
+      if (remain <= 0.006) { onDownbeat(); return; }
+      if (audio.readyState < 2) return;
+      if (remain <= leadWall + 0.05) {
+        var expected = Math.max(0, lead - remain * rate);
+        if (!audio.paused && Math.abs(audio.currentTime - expected) > 0.025) {
+          try { audio.currentTime = expected; } catch (e) {}
+        }
+        return;
+      }
+      // Keep the muted song rolling, looping back before its first note, until the final approach.
+      if (!audio.paused && audio.currentTime >= Math.max(0.03, lead - 0.02)) {
+        try { audio.currentTime = 0; } catch (e) {}
+      }
+    }, 8);
+    countTimers.push(align);
+  }
+  function renderCount() {
+    var b = $('countToggle');
+    b.setAttribute('aria-pressed', countOn ? 'true' : 'false');
+    b.textContent = countOn ? '✓ Count-off: On' : '✗ Count-off: Off';
+  }
+  $('countToggle').addEventListener('click', function () {
+    countOn = !countOn;
+    if (!countOn && countActive) { cancelCount(); status.textContent = 'Count-off cancelled.'; }
+    renderCount();
+    try { localStorage.setItem(COUNT_KEY, countOn ? '1' : '0'); } catch (e) {}
+  });
+
+  // ---- Song picker ----
+  var list = $('songList');
+  SONGS.forEach(function (s, i) {
+    var li = document.createElement('li');
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'songBtn';
+    b.dataset.index = i;
+    b.dataset.search = s.title.toLowerCase().replace(/[^a-z0-9 ]/g, '');
+    b.setAttribute('aria-pressed', 'false');
+    var mark = document.createElement('span'); mark.className = 'mark'; mark.setAttribute('aria-hidden', 'true');
+    var name = document.createElement('span'); name.className = 'name'; name.textContent = s.title;
+    var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'Selected';
+    b.appendChild(mark); b.appendChild(name); b.appendChild(tag);
+    b.addEventListener('click', function () { selectSong(i, true); closePicker(); });
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+
+  function renderSongs() {
+    Array.prototype.forEach.call(list.querySelectorAll('.songBtn'), function (b) {
+      var on = parseInt(b.dataset.index, 10) === current;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', SONGS[parseInt(b.dataset.index, 10)].title + (on ? ', selected' : ''));
+    });
+    $('nowTitle').textContent = SONGS[current].title;
+    $('songPick').setAttribute('aria-label', 'Song: ' + SONGS[current].title + '. Tap to change song');
+    document.title = SONGS[current].title + " – Sheridan Blackhawks Band";
+    updateMediaMeta();
+  }
+
+  function filterSongs() {
+    var q = $('search').value.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
+    var shown = 0;
+    Array.prototype.forEach.call(list.children, function (li) {
+      var b = li.querySelector('.songBtn');
+      var hit = !q || b.dataset.search.indexOf(q) !== -1;
+      li.hidden = !hit;
+      if (hit) shown++;
+    });
+    $('noMatch').hidden = shown !== 0;
+  }
+  $('search').addEventListener('input', filterSongs);
+
+  function selectSong(i, fromUser) {
+    i = (i + SONGS.length) % SONGS.length;
+    var wasPlaying = (!audio.paused && !audio.ended) || countActive;
+    if (i === current && audio.src) { if (fromUser) status.textContent = SONGS[i].title + ' is already selected.'; return; }
+    cancelCount();
+    current = i;
+    playAfterLoad = wasPlaying;
+    status.textContent = 'Loading ' + SONGS[i].title + '…';
+    audio.src = SONGS[i].src || (BASE + SONGS[i].id + '.mp3');
+    pitchLock();
+    audio.load();
+    seek.value = 0;
+    renderSongs();
+    setRate(rate);
+    updateProgress();
+    try { localStorage.setItem(SONG_KEY, SONGS[i].id); } catch (e) {}
+  }
+
+  // ---- Full-screen song picker ----
+  var picker = $('picker'), pickBtn = $('songPick');
+  function openPicker() {
+    $('search').value = '';
+    filterSongs();
+    picker.hidden = false;
+    document.body.classList.add('pickerOpen');
+    pickBtn.setAttribute('aria-expanded', 'true');
+    var sel = list.querySelector('.songBtn[aria-pressed="true"]');
+    if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
+    $('closePicker').focus({ preventScroll: true });
+  }
+  function closePicker() {
+    if (picker.hidden) return;
+    picker.hidden = true;
+    document.body.classList.remove('pickerOpen');
+    pickBtn.setAttribute('aria-expanded', 'false');
+    pickBtn.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  pickBtn.addEventListener('click', openPicker);
+  $('closePicker').addEventListener('click', closePicker);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePicker(); });
+
+  // ---- Speed ----
+  var presets = [0.5, 0.75, 0.85, 1.0, 1.15, 1.25];
+  var presetBox = $('presets');
+  presets.forEach(function (p) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.rate = p;
+    b.textContent = p.toFixed(2) + '×';
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { setRate(p); });
+    presetBox.appendChild(b);
+  });
+
+  function setRate(r) {
+    r = Math.round(Math.min(1.5, Math.max(0.5, r)) * 100) / 100;
+    rate = r;
+    pitchLock();
+    audio.playbackRate = r;
+    audio.defaultPlaybackRate = r;
+    $('speed').value = r;
+    $('speedNow').textContent = r.toFixed(2) + '×';
+    var label = Math.abs(r - 1) < 0.001 ? 'Normal speed' : (r < 1 ? 'Slower than normal' : 'Faster than normal');
+    $('tempoNow').textContent = label + ' · ' + SONGS[Math.max(0, current)].bpm + ' BPM song, clicks at ' + Math.round(SONGS[Math.max(0, current)].bpm * r) + ' BPM';
+    Array.prototype.forEach.call(presetBox.children, function (b) {
+      var on = Math.abs(parseFloat(b.dataset.rate) - r) < 0.001;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('on', on);
+    });
+    try { localStorage.setItem(RATE_KEY, String(r)); } catch (e) {}
+  }
+  $('speed').addEventListener('input', function () { setRate(parseFloat(this.value)); });
+  $('slower').addEventListener('click', function () { setRate(rate - 0.05); });
+  $('faster').addEventListener('click', function () { setRate(rate + 0.05); });
+  $('resetSpeed').addEventListener('click', function () { setRate(1); });
+
+  // ---- Transport ----
+  function renderPlay() {
+    var playing = !audio.paused && !audio.ended;
+    if (countActive) {
+      playBtn.textContent = '❚❚ Cancel';
+      playBtn.setAttribute('aria-label', 'Cancel count-off');
+    } else {
+      playBtn.textContent = playing ? '❚❚ Pause' : '▶ Play';
+      playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    }
+  }
+  playBtn.addEventListener('click', function () {
+    if (countActive) { cancelCount(); status.textContent = 'Count-off cancelled.'; return; }
+    if (audio.paused || audio.ended) {
+      unlockAudio();
+      if (countOn && atStart()) startCountOff();
+      else startPlayback();
+    } else {
+      audio.pause();
+    }
+  });
+  function skip(d) {
+    var t = audio.currentTime + d;
+    var dur = isFinite(audio.duration) ? audio.duration : t;
+    audio.currentTime = Math.min(dur, Math.max(0, t));
+    updateProgress();
+  }
+  $('backBtn').addEventListener('click', function () { skip(-5); });
+  $('fwdBtn').addEventListener('click', function () { skip(5); });
+
+  function updateProgress() {
+    var d = audio.duration;
+    if (!seeking && isFinite(d) && d > 0) seek.value = Math.round(audio.currentTime / d * 1000);
+    $('cur').textContent = fmt(audio.currentTime);
+    $('dur').textContent = fmt(d);
+    seek.setAttribute('aria-valuetext', fmt(audio.currentTime) + ' of ' + fmt(d));
+  }
+  seek.addEventListener('input', function () {
+    seeking = true;
+    if (isFinite(audio.duration)) $('cur').textContent = fmt(seek.value / 1000 * audio.duration);
+  });
+  seek.addEventListener('change', function () {
+    if (isFinite(audio.duration)) audio.currentTime = seek.value / 1000 * audio.duration;
+    seeking = false;
+    updateProgress();
+  });
+
+  function tick() { updateProgress(); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+
+  audio.addEventListener('play', function () { pitchLock(); audio.playbackRate = rate; renderPlay(); status.textContent = ''; updateMediaState(); });
+  audio.addEventListener('pause', function () { renderPlay(); updateMediaState(); });
+  audio.addEventListener('ended', function () { renderPlay(); updateMediaState(); });
+  audio.addEventListener('seeked', updateMediaPosition);
+  audio.addEventListener('timeupdate', updateMediaPosition);
+  audio.addEventListener('loadedmetadata', function () {
+    pitchLock(); audio.playbackRate = rate; updateProgress(); updateMediaPosition();
+    status.textContent = 'Ready. Tap Play.';
+    if (playAfterLoad) {
+      playAfterLoad = false;
+      if (countOn) startCountOff(); else startPlayback();
+    }
+  });
+  audio.addEventListener('canplay', function () { pitchLock(); audio.playbackRate = rate; if (audio.paused && !playAfterLoad && !countActive) status.textContent = 'Ready. Tap Play.'; });
+  audio.addEventListener('waiting', function () { status.textContent = 'Buffering…'; });
+  audio.addEventListener('playing', function () { status.textContent = ''; });
+  audio.addEventListener('error', function () { status.textContent = 'The audio could not be loaded. Check your connection and reload.'; });
+  audio.addEventListener('ratechange', function () { if (Math.abs(audio.playbackRate - rate) > 0.001) audio.playbackRate = rate; });
+
+
+  // ---- Lock screen / background controls (Media Session) ----
+  function updateMediaMeta() {
+    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: SONGS[Math.max(0, current)].title,
+        artist: 'Sheridan Blackhawks Band',
+        album: "Phin's Pep Band Practice Player",
+        artwork: [
+          { src: 'hawk-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'hawk-512.png', sizes: '512x512', type: 'image/png' }
+        ]
+      });
+    } catch (e) {}
+  }
+  function updateMediaState() {
+    if (!('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.playbackState = (!audio.paused && !audio.ended) ? 'playing' : 'paused'; } catch (e) {}
+  }
+  function updateMediaPosition() {
+    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+    try {
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        navigator.mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate || 1, position: Math.min(audio.currentTime, audio.duration) });
+      }
+    } catch (e) {}
+  }
+  function setupMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    var ms = navigator.mediaSession;
+    var handlers = {
+      play: function () {
+        if (countActive) return;
+        if (audio.paused || audio.ended) { if (countOn && atStart()) startCountOff(); else startPlayback(); }
+      },
+      pause: function () { if (countActive) { cancelCount(); status.textContent = 'Count-off cancelled.'; } audio.pause(); },
+      stop: function () { cancelCount(); audio.pause(); },
+      seekbackward: function (d) { skip(-((d && d.seekOffset) || 5)); updateMediaPosition(); },
+      seekforward: function (d) { skip((d && d.seekOffset) || 5); updateMediaPosition(); },
+      seekto: function (d) { if (d && isFinite(d.seekTime)) { audio.currentTime = d.seekTime; updateProgress(); updateMediaPosition(); } },
+      previoustrack: function () { selectSong(current - 1, false); },
+      nexttrack: function () { selectSong(current + 1, false); }
+    };
+    Object.keys(handlers).forEach(function (k) { try { ms.setActionHandler(k, handlers[k]); } catch (e) {} });
+  }
+  setupMediaSession();
+
+  // ---- Full screen ----
+  var fsBtn = $('fsBtn');
+  var root = document.documentElement;
+  var fsRequest = root.requestFullscreen || root.webkitRequestFullscreen;
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  function fsActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function renderFs() {
+    var on = fsActive();
+    fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fsBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+    fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+  }
+  if (standalone) fsBtn.hidden = true;
+  fsBtn.addEventListener('click', function () {
+    if (fsActive()) {
+      var ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (ex) ex.call(document);
+      return;
+    }
+    if (fsRequest && !isIOS) {
+      try {
+        var p = fsRequest.call(root);
+        if (p && p.catch) p.catch(function () { $('fsTip').hidden = false; });
+      } catch (e) { $('fsTip').hidden = false; }
+    } else {
+      $('fsTip').hidden = !$('fsTip').hidden;
+      if (!isIOS && !fsRequest) $('fsTip').innerHTML = '<strong>Full screen:</strong> this browser does not support the Fullscreen button. Use the browser menu\'s full-screen option, or press F11 on a computer.';
+    }
+  });
+  document.addEventListener('fullscreenchange', renderFs);
+  document.addEventListener('webkitfullscreenchange', renderFs);
+  renderFs();
+
+  // ---- Start ----
+  var savedRate = null, savedSong = null, savedCount = null;
+  try { savedRate = parseFloat(localStorage.getItem(RATE_KEY)); } catch (e) {}
+  try { savedSong = localStorage.getItem(SONG_KEY); } catch (e) {}
+  try { savedCount = localStorage.getItem(COUNT_KEY); } catch (e) {}
+  countOn = savedCount === null ? true : savedCount === '1';
+  var startIdx = 0;
+  SONGS.forEach(function (s, i) { if (s.id === savedSong) startIdx = i; });
+  current = -1;
+  selectSong(startIdx, false);
+  setRate(savedRate && isFinite(savedRate) ? savedRate : 1);
+  renderCount();
+  renderPlay();
+  updateProgress();
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
