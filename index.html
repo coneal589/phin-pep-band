@@ -361,17 +361,16 @@
     var lead = song.leadInSec;
     var c = unlockAudio();
 
-    // Start the song muted NOW, inside the tap, so iPhone allows it and it is already running.
-    prerolling = true;
-    try { audio.muted = true; } catch (e) {}
+    // Unlock <audio> UNMUTED inside the tap so every iOS Safari version allows audible playback on beat 9.
+    prerolling = false;
+    try { audio.muted = false; } catch (e) {}
     pitchLock(); audio.playbackRate = rate;
-    try { if (audio.ended || audio.currentTime > 0.02) audio.currentTime = 0; } catch (e) {}
+    try { audio.currentTime = lead; } catch (e) {}
     var sp = audio.play();
+    audio.pause();
     if (sp && sp.catch) sp.catch(function () {});
 
     if (!c) {
-      prerolling = false;
-      try { audio.currentTime = lead; } catch (e) {}
       startPlayback();
       return;
     }
@@ -389,19 +388,17 @@
       })(i);
     }
     var downbeat = t0 + 8 * beat;
-    var leadWall = lead / rate;
     var done = false;
 
     function onDownbeat() {
       if (done || token !== countToken) return;
       done = true;
       clearInterval(align);
-      var late = c.currentTime - downbeat;
-      // Already playing from the tap. Only nudge position, then unmute. Do not rely on a new play().
-      var expected = lead + Math.max(0, late) * rate;
-      if (Math.abs(audio.currentTime - expected) > 0.02) { try { audio.currentTime = expected; } catch (e) {} }
-      if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () {}); }
-      unmute();
+      try { audio.muted = false; } catch (e) {}
+      pitchLock(); audio.playbackRate = rate;
+      try { audio.currentTime = lead; } catch (e) {}
+      var p = audio.play();
+      if (p && p.catch) p.catch(function (e) { status.textContent = 'Could not start playback: ' + e.message; });
       countActive = false;
       status.textContent = '';
       renderPlay();
@@ -410,21 +407,7 @@
 
     var align = setInterval(function () {
       if (token !== countToken) { clearInterval(align); return; }
-      var now = c.currentTime;
-      var remain = downbeat - now;
-      if (remain <= 0.006) { onDownbeat(); return; }
-      if (audio.readyState < 2) return;
-      if (remain <= leadWall + 0.05) {
-        var expected = Math.max(0, lead - remain * rate);
-        if (!audio.paused && Math.abs(audio.currentTime - expected) > 0.025) {
-          try { audio.currentTime = expected; } catch (e) {}
-        }
-        return;
-      }
-      // Keep the muted song rolling, looping back before its first note, until the final approach.
-      if (!audio.paused && audio.currentTime >= Math.max(0.03, lead - 0.02)) {
-        try { audio.currentTime = 0; } catch (e) {}
-      }
+      if (downbeat - c.currentTime <= 0.008) { onDownbeat(); }
     }, 8);
     countTimers.push(align);
   }
