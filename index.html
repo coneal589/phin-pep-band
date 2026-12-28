@@ -582,12 +582,19 @@
   // Restart: stop, go back to the top, and start again from the count-off (or the start if count-off is off).
   $('restartBtn').addEventListener('click', function () {
     cancelCount();
-    try { audio.pause(); } catch (e) {}
-    try { audio.currentTime = 0; } catch (e) {}
-    updateProgress();
-    unlockAudio();
-    if (countOn) startCountOff();
-    else startPlayback();
+    if (countOn) {
+      try { audio.pause(); } catch (e) {}
+      try { audio.currentTime = 0; } catch (e) {}
+      updateProgress();
+      unlockAudio();
+      startCountOff();
+    } else {
+      // No count-off: jump straight to the first note without pausing, so there's no gap.
+      var lead = SONGS[current].leadInSec || 0;
+      try { audio.currentTime = lead; } catch (e) {}
+      updateProgress();
+      if (audio.paused || audio.ended) startPlayback();
+    }
   });
   $('backBtn').addEventListener('click', function () { skip(-5); });
   $('fwdBtn').addEventListener('click', function () { skip(5); });
